@@ -1,5 +1,6 @@
 /-
 Copyright 2026 The Formal Conjectures Authors.
+Modifications Copyright 2026 Eonwoo Yoo.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -15,7 +16,10 @@ limitations under the License.
 -/
 module
 
-public import HajosCatlin.Defs
+public import Mathlib.Combinatorics.SimpleGraph.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
+public import Mathlib.Combinatorics.SimpleGraph.Paths
+public import Mathlib.Data.Fintype.Card
 
 @[expose] public section
 
@@ -23,15 +27,33 @@ open SimpleGraph
 
 namespace HajosConjecture
 
-/--
-**Catlin (1979): counterexamples for every $k \ge 7$.**
+variable {V W : Type*}
 
-*Reference:* Catlin, P. A. (1979). "Hajós' graph-coloring conjecture: variations and
-counterexamples." *J. Combin. Theory Ser. B* 26, pp. 268--274.
+/-- A **subdivision model** of `H` in `G`: an injective map `f` of the vertices of `H` to
+*branch vertices* of `G`, together with, for each edge `w w'` of `H`, a path in `G` from
+`f w` to `f w'` whose internal vertices avoid all branch vertices and are disjoint from the
+internal vertices of the paths of all other edges. -/
+structure IsSubdivisionModel (H : SimpleGraph W) (G : SimpleGraph V) (f : W → V)
+    (P : ∀ w w', H.Adj w w' → G.Walk (f w) (f w')) : Prop where
+  injective : Function.Injective f
+  isPath : ∀ w w' h, (P w w' h).IsPath
+  internal_avoid : ∀ w w' h x, x ∈ (P w w' h).support.tail.dropLast → x ∉ Set.range f
+  internal_disjoint : ∀ w₁ w₁' h₁ w₂ w₂' h₂, s(w₁, w₁') ≠ s(w₂, w₂') →
+    ∀ x, x ∈ (P w₁ w₁' h₁).support.tail.dropLast → x ∉ (P w₂ w₂' h₂).support.tail.dropLast
+
+/-- `G` contains a **subdivision** of `H` (i.e. `H` is a topological minor of `G`). -/
+def ContainsSubdivision (H : SimpleGraph W) (G : SimpleGraph V) : Prop :=
+  ∃ (f : W → V) (P : ∀ w w', H.Adj w w' → G.Walk (f w) (f w')), IsSubdivisionModel H G f P
+
+/--
+**Catlin (1979): Hajós's conjecture fails for every `k ≥ 7`.**
+
+For every `k ≥ 7`, there exists a finite simple graph `G` with `χ(G) ≥ k` that contains no
+subdivision of `K_k`.
 -/
 theorem hajos_conjecture.variants.catlin (k : ℕ) (hk : 7 ≤ k) :
     ∃ (V : Type) (_ : Fintype V) (G : SimpleGraph V),
-      (k : ℕ∞) ≤ G.chromaticNumber ∧ ¬ ContainsSubdivision (completeGraph (Fin k)) G := by
+      (k : ℕ∞) ≤ G.chromaticNumber ∧ ¬ContainsSubdivision (completeGraph (Fin k)) G := by
   sorry
 
 end HajosConjecture
